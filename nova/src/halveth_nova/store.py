@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import stat
 import tempfile
 import time
 from contextlib import contextmanager
@@ -186,6 +187,32 @@ class NovaStore:
         digest = sha256_bytes(data)
         source_id = "src_" + sha256_bytes((locator + "\0" + digest).encode("utf-8"))[:20]
         existing = self.sources()
+        # Deduplication may reuse a source identity only after binding its stored
+        # object to these exact received bytes. Do this before any current-source
+        # selection changes. A missing object can be restored from these bytes;
+        # a corrupt or indirect object requires an explicit repair, not promotion.
+        for directory in (self.nova, self.objects):
+            try:
+                directory_stat = directory.lstat()
+            except FileNotFoundError:
+                continue
+            if (not stat.S_ISDIR(directory_stat.st_mode)
+                    or getattr(directory_stat, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                raise ValueError("SOURCE_OBJECT_PATH_UNSAFE")
+        object_path = self.objects / digest
+        try:
+            object_stat = object_path.lstat()
+        except FileNotFoundError:
+            atomic_write(object_path, data)
+        else:
+            if (not stat.S_ISREG(object_stat.st_mode)
+                    or getattr(object_stat, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                raise ValueError("SOURCE_OBJECT_NOT_REGULAR")
+            if object_stat.st_size != len(data):
+                raise ValueError("SOURCE_OBJECT_BYTES_CHANGED")
+            with object_path.open("rb") as stored:
+                if stored.read(len(data) + 1) != data:
+                    raise ValueError("SOURCE_OBJECT_BYTES_CHANGED")
         for row in existing:
             if row["source_id"] == source_id:
                 statuses = self.status_map()
@@ -200,9 +227,6 @@ class NovaStore:
         previous = [r for r in existing if r["locator"] == locator]
         media_type = mimetypes.guess_type(locator)[0] or "application/octet-stream"
         rec = SourceRecord(source_id, locator, digest, len(data), media_type, utc_now(), tags, metadata).to_dict()
-        object_path = self.objects / digest
-        if not object_path.exists():
-            atomic_write(object_path, data)
         append_jsonl(self.sources_path, rec)
         for old in previous:
             current = self.status_map().get(old["source_id"], {"status": "active"})["status"]
