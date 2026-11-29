@@ -1,8 +1,11 @@
 """Offline contracts with synthetic keys, files, peers and notifications."""
 import io
+import hashlib
 import json
 import os
 import stat
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -191,6 +194,72 @@ class ExchangeTests(unittest.TestCase):
             self.assertNotIn(value,body)
         with self.assertRaisesRegex(ValueError,"empty"):
             self.a.make("private")
+
+    def test_portable_package_runs_from_extracted_recipient_directory(self):
+        private = b"private-control-not-for-the-recipient-527"
+        self.a.store.ingest_bytes("private/control.txt", private)
+        starter = self.root / "starter.hlv"
+        starter.write_bytes(self.data)
+        bundle = self.root / "recipient.zip"
+        packer = Path(__file__).resolve().parents[1] / "examples/leviathan/pack_client.py"
+        packed = subprocess.run([sys.executable, "-B", str(packer), str(starter), str(bundle)],
+                                cwd=self.root, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(packed.returncode, 0, packed.stderr)
+        self.assertEqual(json.loads(packed.stdout)["starter"], self.p.id)
+        recipient = self.root / "recipient"
+        recipient.mkdir()
+        with zipfile.ZipFile(bundle) as archive:
+            self.assertIsNone(archive.testzip())
+            names = set(archive.namelist())
+            manifest = json.loads(archive.read("MANIFEST.json"))
+            self.assertEqual(set(manifest), names - {"MANIFEST.json"})
+            for name, record in manifest.items():
+                content = archive.read(name)
+                self.assertEqual((len(content), hashlib.sha256(content).hexdigest()),
+                                 (record["bytes"], record["sha256"]))
+                self.assertNotIn(private, content)
+            self.assertNotIn((self.a.keyring / (self.ia["room"] + ".key")).read_bytes(),
+                             b"".join(archive.read(name) for name in names))
+            self.assertEqual(archive.read("01-projektkarte.hlv"), self.data)
+            self.assertIn(b"leviathan.sh", archive.read("START.sh"))
+            archive.extractall(recipient)
+
+        client = recipient / "nova/examples/leviathan/client.py"
+        initial = recipient / "01-projektkarte.hlv"
+        room = recipient / "room"
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env.pop("HALVETH_NETZ_PUBLIC_INDEX", None)
+        env["HALVETH_LEVIATHAN_KEYS"] = str(recipient / "keys")
+        if os.name != "nt":
+            shell_env = {**env, "HALVETH_LEVIATHAN_HOME": str(room)}
+            launched = subprocess.run(["bash", str(recipient / "START.sh"), "drop", "inspect", str(initial)],
+                                      cwd=recipient, env=shell_env, capture_output=True, text=True,
+                                      encoding="utf-8", timeout=30)
+            self.assertEqual(launched.returncode, 0, launched.stderr)
+            self.assertEqual(json.loads(launched.stdout)["drop"], self.p.id)
+
+        def run(*args):
+            done = subprocess.run([sys.executable, "-X", "utf8", "-B", str(client),
+                                   "--workspace", str(room), *map(str, args)], cwd=recipient,
+                                  env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return json.loads(done.stdout)
+
+        inspected = run("drop", "inspect", initial)
+        self.assertEqual((inspected["drop"], inspected["signature"], inspected["key"], inspected["state"]),
+                         (self.p.id, "valid", "unassigned", "inspected"))
+        status = run("netz", "status")
+        self.assertEqual((status["state"], status["sourceMode"], status["liveComparison"]),
+                         ("OK", "BUNDLED_SNAPSHOT", "NOT_PERFORMED"))
+        self.assertEqual(status["indexSha256"], manifest["nova/src/halveth_nova/leviathan/data/search.json"]["sha256"])
+        run("init", "--name", "Recipient")
+        imported = run("drop", "import", initial)
+        self.assertEqual((imported["drop"], imported["state"], imported["key"]),
+                         (self.p.id, "received", "unassigned"))
+        readback = run("read", self.p.id + "/" + self.sid)
+        self.assertEqual((readback["available"], readback["encoding"], readback["content"]),
+                         (True, "utf-8", "unique-text-591"))
 
     def test_shared_digest_does_not_implicitly_supply_another_publication(self):
         self.b.receive(self.data)
