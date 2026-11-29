@@ -1,0 +1,46 @@
+from pathlib import Path
+
+
+def configure(parser):
+    actions = parser.add_subparsers(dest="action", required=True)
+    init = actions.add_parser("init", help="create or reopen an independent room")
+    init.add_argument("--name", required=True)
+    actions.add_parser("status")
+    pin = actions.add_parser("trust", help="record an independently compared SHA-256 public-key fingerprint")
+    pin.add_argument("fingerprint")
+    add = actions.add_parser("add", help="select this file and its public metadata for publication")
+    add.add_argument("file", type=Path)
+    add.add_argument("--collection", required=True)
+    add.add_argument("--slot", required=True)
+    add.add_argument("--title", required=True)
+    add.add_argument("--rights", required=True)
+    add.add_argument("--kind", default="note")
+    add.add_argument("--link", action="append", default=[],
+                     help="TYPE:parent_drop/source_id or TYPE:@source_id in the same publication")
+    for field in ("event-time", "valid-from", "valid-until"):
+        add.add_argument("--" + field)
+    remove = actions.add_parser("unselect", help="omit a source from future publications of this collection")
+    remove.add_argument("source")
+    remove.add_argument("--collection", required=True)
+    drops = actions.add_parser("drop").add_subparsers(dest="operation", required=True)
+    for name in ("inspect", "import"):
+        drops.add_parser(name).add_argument("file", type=Path)
+    export = drops.add_parser("export", help="copy a stored publication with its original signed manifest")
+    export.add_argument("id")
+    export.add_argument("--out", type=Path, required=True)
+    create = drops.add_parser("create")
+    create.add_argument("--collection", required=True)
+    create.add_argument("--out", type=Path, required=True)
+    create.add_argument("--parent", action="append", default=[])
+    search = actions.add_parser("search")
+    search.add_argument("query", nargs="?", default="")
+    search.add_argument("--scope", default="all", help="all, own, peers, or fingerprint/room")
+    search.add_argument("--at", type=int, help="local receipt number")
+    search.add_argument("--limit", type=int, default=80)
+    read = actions.add_parser("read")
+    read.add_argument("address", help="drop_id/source_id")
+    read.add_argument("--at", type=int)
+    portal = actions.add_parser("open")
+    portal.add_argument("--port", type=int, default=4219)
+    portal.add_argument("--no-browser", action="store_true")
+    return actions

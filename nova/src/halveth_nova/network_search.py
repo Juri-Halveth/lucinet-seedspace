@@ -200,6 +200,11 @@ def _public(raw, query, include_historical, limit):
                           "coverage": "PUBLIC_INDEX_DESCRIPTIONS_ONLY_NOT_REPOSITORY_FULL_TEXT"}
 
 
+def search_public_snapshot(raw, query, include_historical, limit):
+    """Read-only public matcher shared with the offline LEVIATHAN integration."""
+    return _public(raw, query, include_historical, limit)
+
+
 def network_search(engine, query, *, include_historical=False, limit=20, loader=None, local_only=False):
     """Der injizierbare Loader ist nur eine Python-Testnaht, kein frei wählbarer URL-Parameter."""
     if (not isinstance(query, str) or not query.strip() or len(query) > 512

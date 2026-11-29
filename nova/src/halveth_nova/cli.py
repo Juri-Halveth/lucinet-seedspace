@@ -30,6 +30,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("search", help="search sources without executing them")
     s.add_argument("query"); s.add_argument("--limit", type=int, default=20); s.add_argument("--exclude-retracted", action="store_true")
+    s.add_argument("--scope", choices=("local", "drops"), default="local")
+
+    # Configuring the parser must not import the optional signing dependency.
+    from .leviathan.arguments import configure
+    configure(sub.add_parser("leviathan", help="select, sign, exchange and explore peer publications"))
+    from .leviathan.integration import configure as configure_netz
+    configure_netz(sub.add_parser("netz", help="search received drops and saved public NETZ entries"))
 
     s = sub.add_parser("network-search", help="lokale Quellen und feste öffentliche Netzbeschreibungen gemeinsam durchsuchen")
     s.add_argument("query"); s.add_argument("--limit", type=int, default=20)
@@ -151,6 +158,20 @@ def main(argv: list[str] | None = None) -> int:
             emit(engine.init(args.name))
         elif args.command == "ingest":
             emit(engine.ingest(args.path, tags=args.tag, metadata=parse_meta(args.meta), max_bytes=args.max_bytes))
+        elif args.command == "leviathan":
+            from .leviathan.commands import run
+            emit(run(args))
+        elif args.command == "netz":
+            from .leviathan.integration import run_cli
+            result = run_cli(args)
+            emit(result)
+            return 0 if result["state"] == "OK" else 3
+        elif args.command == "search" and args.scope == "drops":
+            from .leviathan.catalog import search
+            from .leviathan.room import Room
+            if args.exclude_retracted:
+                raise ValueError("use the local scope for --exclude-retracted; publication views retain signed status")
+            emit(search(Room(args.workspace), args.query, limit=args.limit))
         elif args.command == "search":
             emit(engine.search(args.query, limit=args.limit, include_retracted=not args.exclude_retracted))
         elif args.command == "network-search":
