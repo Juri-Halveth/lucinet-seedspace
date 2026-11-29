@@ -209,7 +209,16 @@ class Room:
             own = self.identity(db)
             known = own["publisher"] == p.publisher or bool(db.execute("SELECT 1 FROM pins WHERE fingerprint=?", (p.publisher,)).fetchone())
             exists = db.execute("SELECT seq FROM drops WHERE id=?", (p.id,)).fetchone()
-            present = dict(db.execute("SELECT m.digest,length(b.data) FROM members m JOIN blobs b ON b.id=m.digest WHERE m.drop_id=?", (p.id,)))
+            present = {}
+            for row in db.execute("SELECT m.digest,b.data FROM members m JOIN blobs b ON b.id=m.digest WHERE m.drop_id=?", (p.id,)):
+                wire.require(sha256_bytes(row["data"]) == row["digest"], "stored object integrity failure")
+                present[row["digest"]] = len(row["data"])
+            stored_payloads = set()
+            for digest in p.payloads:
+                row = db.execute("SELECT data FROM blobs WHERE id=?", (digest,)).fetchone()
+                if row is not None:
+                    wire.require(sha256_bytes(row[0]) == digest, "stored object integrity failure")
+                    stored_payloads.add(digest)
             added_members = [d for d in p.payloads if d not in present]
             missing = sorted({o["sha256"] for o in p.manifest["objects"] if o["sha256"] not in p.payloads
                               and present.get(o["sha256"]) != o["bytes"]})
@@ -217,8 +226,7 @@ class Room:
             seq = exists[0] if exists else None
             state = "inspected" if inspect else "already-present"
             if not inspect and (not exists or added_members):
-                new = {d: p.payloads[d] for d in added_members
-                       if not db.execute("SELECT 1 FROM blobs WHERE id=?", (d,)).fetchone()}
+                new = {d: p.payloads[d] for d in added_members if d not in stored_payloads}
                 stored_size = db.execute("SELECT coalesce(sum(length(data)),0) FROM blobs").fetchone()[0]
                 wire.require(stored_size + sum(map(len,new.values())) <= 64 * 1024**2, "room payload limit")
                 wire.require(exists or db.execute("SELECT count(*) FROM drops").fetchone()[0] < 256, "room publication limit")

@@ -95,9 +95,11 @@ class NetworkSearchTests(unittest.TestCase):
     def test_public_schema_size_duplicates_and_visibility_fail_closed(self):
         invalid = copy.deepcopy(public_document()); invalid["visibility"] = "private"
         malformed = copy.deepcopy(public_document()); malformed["source"]["url"] = "file:///local"
+        bad_port = copy.deepcopy(public_document()); bad_port["url"] = "https://example.com:bad/path"
         undated = copy.deepcopy(public_document()); undated["source"]["observedAt"] = "tomorrow"
         for raw in [b"{}", b"x" * (MAX_INDEX_BYTES + 1), public_index([invalid]),
-                    public_index([malformed]), public_index([undated]), public_index([public_document(), public_document()])]:
+                    public_index([malformed]), public_index([bad_port]), public_index([undated]),
+                    public_index([public_document(), public_document()])]:
             with self.subTest(length=len(raw)):
                 result = network_search(self.engine, "GG24", loader=lambda: raw)
                 self.assertEqual(result["state"], "PARTIAL")

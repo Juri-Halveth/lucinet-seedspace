@@ -1,13 +1,24 @@
 import {projection} from './projection.js';
+const sessionKey='halveth-leviathan-session';
+const launchSession=new URLSearchParams(location.hash.slice(1)).get('session');
+let session=launchSession;
+try {
+  if(launchSession && /^[A-Za-z0-9_-]{43}$/.test(launchSession))sessionStorage.setItem(sessionKey,launchSession);
+  else session=sessionStorage.getItem(sessionKey);
+} catch (_) { /* The launch fragment still works if tab storage is disabled. */ }
+if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 const $ = id => document.getElementById(id);
 function el(tag,text) {const n=document.createElement(tag);if(text !== undefined)n.textContent=text;return n;}
 function tell(error) {$('alert').textContent=String(error.message || error);}
 function listen(action) {return event => Promise.resolve(action(event)).catch(tell);}
 async function api(path,options) {
-  const response=await fetch('/api/'+path,{cache:'no-store',...options});
+  if(!session)throw Error('Raumzugang fehlt. Öffne die Ansicht mit leviathan open --port 0.');
+  const response=await fetch('/api/'+path,{cache:'no-store',...options,
+    headers:{...(options?.headers || {}),'X-Leviathan-Session':session}});
   const json=await response.json(); if(!response.ok)throw Error(json.error || response.status);return json;
 }
 let state, snapshot, address=null, revision=0, detailRevision=0, inputMode='inspect', confirmAction=null;
+let downloadUrl=null;
 let recentlyReceived=new Map();
 const plot=projection($('map'),$('rotate'),$('motion'),item => show(item).catch(tell));
 function fieldList(pairs) {
@@ -241,7 +252,7 @@ function confirmWith(title, action) {
   $('confirm').textContent=title;$('confirm').hidden=false;confirmAction=action;
 }
 const push=(path,body,type,extra={})=>api(path,{method:'POST',body,headers:{
-  'Content-Type':type,'X-Leviathan-Session':state.session,...extra}});
+  'Content-Type':type,...extra}});
 function choose(mode) {inputMode=mode;$('file').value='';$('file').click();}
 $('inspect').onclick=()=>choose('inspect');$('import').onclick=()=>choose('import');
 $('file').onchange=listen(async () => {
@@ -268,7 +279,11 @@ $('create').onclick=listen(async () => {
   parentLabel.append(parents);box.append(parentLabel);
   confirmWith('Signieren und Datei erhalten',async()=>{
     const r=await push('create',JSON.stringify({collection:selector.value,parents:[...parents.selectedOptions].map(o=>o.value)}),'application/json');
-    const link=el('a','Paket herunterladen');link.href='/api/drop?id='+r.drop;link.download=r.drop+'.hlv';
+    const response=await fetch('/api/drop?id='+r.drop,{cache:'no-store',headers:{'X-Leviathan-Session':session}});
+    if(!response.ok)throw Error((await response.json()).error || response.status);
+    if(downloadUrl)URL.revokeObjectURL(downloadUrl);
+    downloadUrl=URL.createObjectURL(await response.blob());
+    const link=el('a','Paket herunterladen');link.href=downloadUrl;link.download=r.drop+'.hlv';
     modal('Drop erstellt').append(el('p','Empfang #'+r.receipt),link);link.click();await status();await refresh();});
 });
 $('confirm').onclick=listen(async()=>{if(!confirmAction)return;$('confirm').disabled=true;try{await confirmAction();}finally{$('confirm').disabled=false;}});

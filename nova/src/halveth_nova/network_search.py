@@ -53,8 +53,15 @@ def _date(value):
 
 
 def _url(value):
-    parsed = urlsplit(_text(value))
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+    text = _text(value)
+    try:
+        parsed = urlsplit(text)
+        port = parsed.port  # Invalid or out-of-range ports must not reach the browser UI.
+    except ValueError:
+        raise ValueError("PUBLIC_INDEX_URL_INVALID") from None
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or
+            any(char.isspace() for char in text) or "\\" in text or
+            (parsed.netloc.endswith(":") and port is None)):
         raise ValueError("PUBLIC_INDEX_URL_INVALID")
 
 

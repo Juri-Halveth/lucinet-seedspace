@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,69 @@ class ExchangeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"signature"):
             self.b.receive(packet.encode(self.p.raw,bytes(64),self.p.payloads))
         self.assertEqual(catalog.search(self.b)["snapshot"], 0)
+
+    def test_same_length_stored_corruption_is_unavailable_and_redelivery_fails_closed(self):
+        self.b.receive(self.data)
+        digest, original = next(iter(self.p.payloads.items()))
+        altered = b"evil__" + b"x" * (len(original) - 6)
+        self.assertEqual(len(altered), len(original))
+        with self.b.connect(writing=True) as db:
+            db.execute("UPDATE blobs SET data=? WHERE id=?", (altered, digest))
+        state = catalog.search(self.b)
+        self.assertEqual(state["snapshot"], 1)
+        self.assertFalse(state["drops"][0]["complete"])
+        self.assertIn("object:" + digest, state["drops"][0]["missing"])
+        self.assertFalse(state["hits"][0]["available"])
+        self.assertEqual(catalog.search(self.b, "evil__")["matched"], 0)
+        with self.assertRaisesRegex(ValueError, "stored object integrity failure"):
+            catalog.read_object(self.b, self.p.id + "/" + self.sid)
+        with self.assertRaisesRegex(ValueError, "stored object integrity failure"):
+            self.b.receive(self.data)
+        self.assertEqual(catalog.search(self.b)["snapshot"], 1)
+
+    def test_unlisted_zip_gap_is_rejected_before_portable_packing(self):
+        end = len(self.data) - 22
+        offset = struct.unpack_from("<L", self.data, end + 16)[0]
+        extra = b"UNDECLARED_HIDDEN_BYTES_IN_ENVELOPE"
+        gapped = bytearray(self.data[:offset] + extra + self.data[offset:])
+        struct.pack_into("<L", gapped, len(gapped) - 22 + 16, offset + len(extra))
+        with self.assertRaisesRegex(ValueError, "unlisted ZIP local bytes"):
+            packet.decode(bytes(gapped))
+        starter = self.root / "gapped.hlv"
+        starter.write_bytes(gapped)
+        bundle = self.root / "unlisted.zip"
+        packer = Path(__file__).resolve().parents[1] / "examples/leviathan/pack_client.py"
+        packed = subprocess.run([sys.executable, "-B", str(packer), str(starter), str(bundle)],
+                                cwd=self.root, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertNotEqual(packed.returncode, 0)
+        self.assertFalse(bundle.exists())
+
+    def test_trailing_bytes_inside_declared_deflate_stream_are_rejected(self):
+        with zipfile.ZipFile(io.BytesIO(self.data)) as archive:
+            member = max(archive.infolist(), key=lambda info: info.header_offset)
+            self.assertEqual(member.compress_type, zipfile.ZIP_DEFLATED)
+            self.assertEqual(archive.read(member), next(iter(self.p.payloads.values())))
+        name_size, extra_size = struct.unpack_from("<2H", self.data, member.header_offset + 26)
+        compressed_end = member.header_offset + 30 + name_size + extra_size + member.compress_size
+        central_offset = struct.unpack_from("<L", self.data, len(self.data) - 22 + 16)[0]
+        extra = b"UNLISTED_AFTER_DEFLATE"
+        changed = bytearray(self.data[:compressed_end] + extra + self.data[compressed_end:])
+        struct.pack_into("<L", changed, member.header_offset + 18, member.compress_size + len(extra))
+        cursor = central_offset + len(extra)
+        while cursor < len(changed) - 22:
+            name_len, extra_len, comment_len = struct.unpack_from("<3H", changed, cursor + 28)
+            name = changed[cursor+46:cursor+46+name_len].decode("ascii")
+            if name == member.filename:
+                struct.pack_into("<L", changed, cursor + 20, member.compress_size + len(extra))
+                break
+            cursor += 46 + name_len + extra_len + comment_len
+        else:
+            self.fail("central ZIP member not found")
+        struct.pack_into("<L", changed, len(changed) - 22 + 16, central_offset + len(extra))
+        with zipfile.ZipFile(io.BytesIO(changed)) as archive:
+            self.assertEqual(archive.read(member.filename), next(iter(self.p.payloads.values())))
+        with self.assertRaisesRegex(ValueError, "unlisted compressed member bytes"):
+            packet.decode(bytes(changed))
 
     def test_duplicate_json_unsupported_contract_and_time(self):
         raw = self.p.raw.replace(b'{"authored_at":', b'{"type":"publication","authored_at":', 1)
@@ -375,7 +439,9 @@ class ExchangeTests(unittest.TestCase):
         with portal.LocalServer(self.b,0) as server:
             t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
             try:
-                with urllib.request.urlopen(server.origin+"/api/search?q=unique-text&at=1") as res:
+                request=urllib.request.Request(server.origin+"/api/search?q=unique-text&at=1",
+                                               headers={"X-Leviathan-Session":server.token})
+                with urllib.request.urlopen(request) as res:
                     self.assertEqual(json.load(res), catalog.search(self.b,"unique-text",at=1))
                 req=urllib.request.Request(server.origin+"/api/import",data=self.data,
                                             headers={"Content-Type":"application/octet-stream"})

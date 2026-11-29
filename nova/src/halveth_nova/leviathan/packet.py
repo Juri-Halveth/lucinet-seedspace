@@ -135,6 +135,58 @@ def signed(manifest, key, payloads):
     return encode(raw, key.sign(raw), payloads)
 
 
+def check_zip_layout(data, infos, central_offset, central_size):
+    """Account for every archive byte outside the declared member contents."""
+    cursor = central_offset
+    for info in infos:
+        require(cursor + 46 <= central_offset + central_size and data[cursor:cursor+4] == b"PK\x01\x02",
+                "unsupported ZIP central layout")
+        name_size, extra_size, comment_size = struct.unpack_from("<3H", data, cursor + 28)
+        local_offset = struct.unpack_from("<L", data, cursor + 42)[0]
+        end = cursor + 46 + name_size + extra_size + comment_size
+        require(end <= central_offset + central_size and extra_size == comment_size == 0 and
+                data[cursor+46:cursor+46+name_size] == info.filename.encode("ascii") and
+                local_offset == info.header_offset, "unsupported ZIP central layout")
+        cursor = end
+    require(cursor == central_offset + central_size, "unlisted ZIP central bytes")
+
+    ordered = sorted(infos, key=lambda info: info.header_offset)
+    cursor = 0
+    compressed_ranges = {}
+    for position, info in enumerate(ordered):
+        require(info.header_offset == cursor and cursor + 30 <= central_offset,
+                "unlisted ZIP local bytes")
+        (magic, _version, flags, method, _time, _date, crc, compressed, unpacked,
+         name_size, extra_size) = struct.unpack_from("<4s5H3L2H", data, cursor)
+        start = cursor + 30
+        require(magic == b"PK\x03\x04" and flags == info.flag_bits and method == info.compress_type and
+                extra_size == 0 and data[start:start+name_size] == info.filename.encode("ascii"),
+                "unsupported ZIP local layout")
+        if flags & 8:
+            require(crc in (0, info.CRC) and compressed in (0, info.compress_size) and
+                    unpacked in (0, info.file_size), "inconsistent ZIP data descriptor")
+        else:
+            require((crc, compressed, unpacked) == (info.CRC, info.compress_size, info.file_size),
+                    "inconsistent ZIP local sizes")
+        compressed_start = start + name_size
+        cursor = compressed_start + info.compress_size
+        compressed_ranges[info.filename] = (compressed_start, cursor)
+        next_offset = ordered[position+1].header_offset if position+1 < len(ordered) else central_offset
+        require(cursor <= next_offset, "overlapping ZIP member")
+        if flags & 8:
+            descriptor = data[cursor:next_offset]
+            if len(descriptor) == 16:
+                require(descriptor[:4] == b"PK\x07\x08", "invalid ZIP data descriptor")
+                descriptor = descriptor[4:]
+            require(len(descriptor) == 12 and struct.unpack("<3L", descriptor) ==
+                    (info.CRC, info.compress_size, info.file_size), "invalid ZIP data descriptor")
+        else:
+            require(cursor == next_offset, "unlisted ZIP local bytes")
+        cursor = next_offset
+    require(cursor == central_offset, "unlisted ZIP local bytes")
+    return compressed_ranges
+
+
 def decode(data):
     require(22 <= len(data) <= MAX_PACKET, "packet byte limit or truncated archive")
     # V1 has one classic directory, no ZIP64, attached programs, or archive comment.
@@ -146,6 +198,7 @@ def decode(data):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             infos = archive.infolist()
             require(len(infos) == count, "ZIP member count")
+            compressed_ranges = check_zip_layout(data, infos, offset, size)
             members = {}
             for info in infos:
                 name = info.orig_filename
@@ -165,6 +218,12 @@ def decode(data):
                 with archive.open(info) as member:
                     content = member.read(info.file_size + 1)
                 require(len(content) == info.file_size, "truncated member")
+                if info.compress_type == zipfile.ZIP_DEFLATED:
+                    start, end = compressed_ranges[info.filename]
+                    inflater = zlib.decompressobj(-15)
+                    checked = inflater.decompress(data[start:end], info.file_size + 1)
+                    require(inflater.eof and not inflater.unused_data and not inflater.unconsumed_tail and
+                            checked == content, "unlisted compressed member bytes")
                 return content
 
             raw = read_member(members.pop("manifest.json"))
@@ -183,5 +242,5 @@ def decode(data):
             return Packet(raw, signature, manifest, payloads)
     except InvalidSignature as exc:
         raise ValueError("invalid Ed25519 signature") from exc
-    except (zipfile.BadZipFile, UnicodeError, RecursionError, TypeError, zlib.error) as exc:
+    except (zipfile.BadZipFile, UnicodeError, RecursionError, TypeError, struct.error, zlib.error) as exc:
         raise ValueError("invalid drop encoding or member") from exc

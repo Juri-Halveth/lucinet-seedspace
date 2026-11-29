@@ -1,13 +1,13 @@
 """On-demand local QUASAR portal. Its search is the same function as the CLI."""
 from __future__ import annotations
 
-import hmac
 import hashlib
 import json
 import os
 import secrets
 import sqlite3
 import webbrowser
+import hmac
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -81,12 +81,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "local origin required"})
         split = urlsplit(self.path)
         path = split.path
-        args = parse_qs(split.query, keep_blank_values=True, max_num_fields=8)
+        args = parse_qs(split.query, keep_blank_values=True, max_num_fields=8, errors="strict")
         packet.require(all(len(v) == 1 for v in args.values()), "repeated query parameter")
         params = {k: v[0] for k, v in args.items()}
+        sessions = self.headers.get_all("X-Leviathan-Session", [])
+        if path.startswith("/api/") and (len(sessions) != 1 or
+                not hmac.compare_digest(sessions[0], server.token)):
+            return self.reply(403, {"error": "missing local authorisation"})
         if post:
-            if (self.headers.get_all("Origin") != [server.origin] or
-                    not hmac.compare_digest(self.headers.get("X-Leviathan-Session", ""), server.token)):
+            if self.headers.get_all("Origin") != [server.origin]:
                 return self.reply(403, {"error": "missing local authorisation"})
             packet.require(not params and path in ("/api/inspect","/api/import","/api/create"), "unknown action")
             size = self.headers.get_all("Content-Length", [])
@@ -127,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {"contract": "halveth.leviathan.portal.v1", "identity": room.identity(db)})
         if path == "/api/status":
             with room.connect() as db:
-                return self.reply(200, {"identity": room.identity(db), "session": server.token,
+                return self.reply(200, {"identity": room.identity(db),
                             "receipts": [dict(r) for r in db.execute("SELECT * FROM receipts ORDER BY seq DESC")],
                             "collections": [r[0] for r in db.execute("SELECT DISTINCT collection FROM selection ORDER BY collection")]})
         if path == "/api/netz/search":
@@ -170,38 +173,18 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(room, port, launch):
     with room.connect() as db:
-        identity = room.identity(db)
+        room.identity(db)
     try:
         instance = LocalServer(room, port)
     except OSError as error:
         import errno
-        if not launch or error.errno not in (errno.EADDRINUSE, 10048):
-            raise
-        origin = f"http://127.0.0.1:{port}"
-        # Do not follow redirects or use a proxy to identify an existing local preview.
-        from http.client import HTTPConnection
-        conn = HTTPConnection("127.0.0.1", port, timeout=1)
-        try:
-            conn.request("GET", "/api/identity")
-            response = conn.getresponse()
-            ok = response.status == 200 and strict_load_bytes(response.read(4097)) == {
-                "contract": "halveth.leviathan.portal.v1", "identity": identity}
-            compatible = response.getheader("X-Leviathan-Search") == NETZ_CONTRACT
-            same_config = response.getheader("X-Leviathan-Configuration") == configuration_digest(room, integration.snapshot_path())
-        except (OSError, ValueError):
-            ok = False
-        finally:
-            conn.close()
-        if not ok:
-            raise RuntimeError("Port is in use by a different service or room. Use open --port 0.") from error
-        if not compatible:
-            raise RuntimeError("Hier läuft eine ältere Raumvorschau. Öffne die neue mit open --port 0.") from error
-        if not same_config:
-            raise RuntimeError("Der laufende Raum verwendet eine andere lokale Konfiguration. Verwende open --port 0.") from error
-        webbrowser.open(origin + PAGE)
-        return {"state": "existing-local-preview", "url": origin + PAGE}
+        if error.errno in (errno.EADDRINUSE, 10048):
+            raise RuntimeError("Port is already in use. Use open --port 0 for a fresh local preview.") from error
+        raise
     with instance as server:
-        url = server.origin + PAGE
+        # URL fragments do not enter HTTP requests. The owner browser receives the
+        # capability out of band, and the page removes it from the visible URL.
+        url = server.origin + PAGE + "#session=" + server.token
         print(url, flush=True)
         if launch:
             webbrowser.open(url)

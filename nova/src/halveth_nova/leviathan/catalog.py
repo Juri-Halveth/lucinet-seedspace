@@ -30,6 +30,11 @@ def search(room, query="", *, at=None, scope="all", limit=80):
             publisher = sha256_bytes(bytes.fromhex(m["public_key"]))
             origins[mid] = publisher + "/" + m["room"]
             received[mid] = (row["seq"], row["at"])
+        # A member is available only when its stored bytes still match the signed digest.
+        # Check each shared blob once; a same-length mutation must never enter search text.
+        valid_blobs = {r["id"]: sha256_bytes(r["data"]) == r["id"] for r in db.execute(
+            "SELECT b.id,b.data FROM blobs b WHERE EXISTS "
+            "(SELECT 1 FROM members m WHERE m.digest=b.id AND m.seq<=?)", (seq,))}
         sizes = {(r[0], r[1]): r[2] for r in db.execute(
             "SELECT m.drop_id,m.digest,length(b.data) FROM members m JOIN blobs b ON b.id=m.digest WHERE m.seq<=?", (seq,))}
         available = {mid: {o["id"] for o in m["objects"]} for mid, m in manifests.items()}
@@ -62,7 +67,8 @@ def search(room, query="", *, at=None, scope="all", limit=80):
                               "authored_at": m["authored_at"], "parents": m["parents"],
                               "receipt": received[mid][0], "received_at": received[mid][1]})
             for o in m["objects"]:
-                present = sizes.get((mid, o["sha256"])) == o["bytes"]
+                present = (sizes.get((mid, o["sha256"])) == o["bytes"]
+                           and valid_blobs.get(o["sha256"], False))
                 if not present:
                     missing.add("object:" + o["sha256"])
                 if not included:

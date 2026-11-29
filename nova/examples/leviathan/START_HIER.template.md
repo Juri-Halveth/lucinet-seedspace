@@ -4,7 +4,7 @@ Dieses Paket enthält einen kleinen Teilnehmerclient, den Austauschvertrag und d
 
 ## Auf einem weiteren Rechner
 
-Entpacke das ZIP in einen eigenen Ordner und öffne dort Bash. Prüfe die Bibliothek mit `python -c "import cryptography; print(cryptography.__version__)"`. Falls sie fehlt, installiere sie einmal in deiner gewünschten Python-Umgebung, beispielsweise mit `python -m pip install "cryptography>=40"`.
+Entpacke das ZIP in einen eigenen Ordner und öffne dort Bash. Der Starter wählt `python3` oder `python` mit mindestens Version 3.11. Unter Linux prüfst du die Bibliothek mit `python3 -c "import cryptography; print(cryptography.__version__)"`; unter Windows/Git Bash verwende dafür gegebenenfalls `python`. Falls sie fehlt, installiere sie einmal mit demselben Interpreter, beispielsweise `python3 -m pip install "cryptography>=40"` unter Linux beziehungsweise `python -m pip install "cryptography>=40"` unter Windows/Git Bash.
 
 ```bash
 bash START.sh drop inspect 01-projektkarte.hlv
@@ -15,7 +15,7 @@ bash START.sh netz search "GG24"
 bash START.sh open
 ```
 
-Der letzte Befehl öffnet den eigenen Loopback-Browser. Strg+C beendet die Vorschau. Mit `bash START.sh open --port 0` wählt das Betriebssystem einen freien Port. Der Datenraum liegt standardmäßig unter `~/.local/share/halveth/leviathan`, der Signierschlüssel separat unter `~/.halveth-leviathan-keys`. Diese Verzeichnisse bleiben auch dann erhalten, wenn du den Downloadordner leerst. Eigene Standorte kannst du vor dem ersten Start über `HALVETH_LEVIATHAN_HOME` und `HALVETH_LEVIATHAN_KEYS` setzen. Schütze das Schlüsselverzeichnis mit den Zugriffsrechten deines Benutzerkontos. Die Schlüsseldateien sind lokal unverschlüsselt. Sie gehören in keine Weitergabe.
+Der letzte Befehl öffnet den eigenen Loopback-Browser. Strg+C beendet die Vorschau. Mit `bash START.sh open --port 0` wählt das Betriebssystem einen freien Port. Die Startadresse enthält nach `#session=` einen Zugangswert für diese eine Portal-Laufzeit. Teile sie nicht; die Seite entfernt den Wert aus der Adresszeile und hält ihn für ein Neuladen im Sitzungsspeicher dieses Tabs. Ein unabhängig geöffnetes neues Tab ohne diese Startadresse erhält keinen Zugang. Der Datenraum liegt standardmäßig unter `~/.local/share/halveth/leviathan`, der Signierschlüssel separat unter `~/.halveth-leviathan-keys`. Diese Verzeichnisse bleiben auch dann erhalten, wenn du den Downloadordner leerst. Eigene Standorte kannst du vor dem ersten Start über `HALVETH_LEVIATHAN_HOME` und `HALVETH_LEVIATHAN_KEYS` setzen. Schütze das Schlüsselverzeichnis mit den Zugriffsrechten deines Benutzerkontos. Die Schlüsseldateien sind lokal unverschlüsselt. Sie gehören in keine Weitergabe.
 
 Der Start-Drop heißt `{drop}`. Sein öffentlicher Schlüsselfingerabdruck lautet `{fingerprint}`. Vergleiche diesen Fingerabdruck persönlich oder über einen unabhängigen Kanal mit dem Herausgeber. Erst nach diesem Abgleich kannst du ihn mit `bash START.sh trust FINGERABDRUCK` zuordnen. Das Portal zeigt auch gültig signierte Pakete bislang unzugeordneter Schlüssel ausdrücklich an.
 
