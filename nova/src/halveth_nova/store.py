@@ -244,7 +244,7 @@ class NovaStore:
         if not p.exists():
             raise FileNotFoundError(p)
         if p.is_dir():
-            files = sorted(x for x in p.rglob("*") if x.is_file() and ".nova" not in x.parts and ".git" not in x.parts)
+            files = sorted(x for x in p.rglob("*") if x.is_file() and not {".nova", ".git", ".leviathan"}.intersection(x.parts))
         else:
             files = [p]
         results: list[dict[str, Any]] = []

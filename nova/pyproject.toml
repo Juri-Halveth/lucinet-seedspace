@@ -20,6 +20,9 @@ classifiers = [
 [project.scripts]
 nova = "halveth_nova.cli:main"
 
+[project.optional-dependencies]
+leviathan = ["cryptography>=40"]
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 
@@ -27,4 +30,4 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-halveth_nova = ["workbench/_integrations/lagefaden/*"]
+halveth_nova = ["workbench/_integrations/lagefaden/*", "leviathan/web/*", "leviathan/data/search.json"]

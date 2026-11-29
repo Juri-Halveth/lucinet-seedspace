@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>LEVIATHAN · Verbundene Datenräume</title>
+  <link rel="stylesheet" href="room.css"><script type="module" src="room.js"></script>
+</head>
+<body>
+<header><div class="mast">HALVETH <span>/</span> QUASAR</div><span id="local">Lokaler Raum</span></header>
+<main>
+  <h1>Verbundene <em>Datenräume.</em></h1>
+  <div class="actions">
+    <button id="inspect">Drop ansehen</button><button id="import">Raum hinzufügen</button>
+    <button id="create">Eigenen Drop erstellen</button>
+  </div>
+  <input id="file" type="file" accept=".hlv,application/zip" hidden>
+  <dialog id="dialog" aria-labelledby="dialog-title"><h2 id="dialog-title"></h2><div id="dialog-body"></div>
+    <div class="actions"><button id="confirm" hidden>Übernehmen</button><button id="close">Schließen</button></div>
+  </dialog>
+  <p id="alert" role="status" aria-live="polite"></p>
+  <section class="panel" aria-labelledby="graph-title">
+    <div class="panel-bar"><h2 id="graph-title">Raumansicht</h2>
+      <div class="actions compact"><button id="rotate" aria-label="Ansicht drehen">Drehen</button><button id="motion">Bewegung starten</button></div>
+    </div>
+    <canvas id="map" width="960" height="310" aria-label="Raumprojektion der aktuellen Suchtreffer. Alle Objekte sind auch in der Trefferliste bedienbar."></canvas>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section aria-labelledby="catalog-title">
+    <div class="section-head"><h2 id="catalog-title">Quellen</h2><span id="counts" role="status"></span></div>
+    <div class="filters">
+      <label>Gemeinsame Suche<input id="query" type="search" maxlength="220" placeholder="Titel oder Inhalt suchen"></label>
+      <label>LEVIATHAN-Räume<select id="scope"><option value="all">Alle übernommenen Räume</option></select></label>
+      <label>Empfangsstand<select id="at"><option value="">Aktuell</option></select></label>
+    </div>
+    <div class="lookup"><button id="example">GG24 suchen</button><span id="stand"></span></div>
+    <details id="netz-context" hidden><summary>Quellstände und Suchumfang</summary><div id="context-body"></div></details>
+    <p class="gap" id="gaps" hidden></p>
+    <div class="columns"><div class="results">
+      <section aria-labelledby="drop-heading"><h3 id="drop-heading">Empfangene Quellen</h3><div id="hits"></div></section>
+      <section id="public-group" aria-labelledby="public-heading"><h3 id="public-heading">Öffentlicher HALVETH-Index</h3><p id="public-count">Mit einem Suchbegriff auch öffentliche Quellen durchsuchen.</p><div id="public-hits"></div></section>
+    </div><article tabindex="-1" aria-labelledby="detail-title"><h3 id="detail-title">Inhalt und Herkunft</h3><div id="detail">Eine Quelle in der Karte oder Trefferliste öffnen.</div></article></div>
+    <details id="history"><summary>Veröffentlichungen und Verzweigungen</summary><div id="history-body"></div></details>
+  </section>
+</main>
+</body></html>

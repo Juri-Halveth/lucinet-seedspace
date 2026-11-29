@@ -53,8 +53,15 @@ def _date(value):
 
 
 def _url(value):
-    parsed = urlsplit(_text(value))
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+    text = _text(value)
+    try:
+        parsed = urlsplit(text)
+        port = parsed.port  # Invalid or out-of-range ports must not reach the browser UI.
+    except ValueError:
+        raise ValueError("PUBLIC_INDEX_URL_INVALID") from None
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or
+            any(char.isspace() for char in text) or "\\" in text or
+            (parsed.netloc.endswith(":") and port is None)):
         raise ValueError("PUBLIC_INDEX_URL_INVALID")
 
 
@@ -198,6 +205,11 @@ def _public(raw, query, include_historical, limit):
                           "observedAt": index["observedAt"], "revision": index["revision"],
                           "index_sha256": hashlib.sha256(raw).hexdigest(),
                           "coverage": "PUBLIC_INDEX_DESCRIPTIONS_ONLY_NOT_REPOSITORY_FULL_TEXT"}
+
+
+def search_public_snapshot(raw, query, include_historical, limit):
+    """Read-only public matcher shared with the offline LEVIATHAN integration."""
+    return _public(raw, query, include_historical, limit)
 
 
 def network_search(engine, query, *, include_historical=False, limit=20, loader=None, local_only=False):

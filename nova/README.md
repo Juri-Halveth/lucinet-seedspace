@@ -1,5 +1,7 @@
 # NOVA 2.1.2 · Research Workbench
 
+The local [LEVIATHAN Drop 1 exchange](contracts/leviathan-drop-v1.md) publishes selected NOVA sources, receives signed peer publications and searches both histories. Run `python nova.py --workspace ROOM leviathan --help` for the peer commands. Signing and verification use the optional `leviathan` dependency group.
+
 Read a bounded source collection, recover earlier work, compare declared structures across names, run a countertest, and build a reusable program with a receipt. The continuity core remains available with its existing commands, including the published 1.2.1 integrity and locking fixes.
 
 The [2.0.3 maintenance notes](MAINTENANCE_2_0_3.md) describe the combined
@@ -150,6 +152,22 @@ nova export nova-state.zip
 ```
 
 ## Eine Anfrage an lokale Quellen und das öffentliche Netz
+
+Der lokale LEVIATHAN-Einstieg `netz` liest standardmäßig einen **mitgelieferten,
+gespeicherten** Suchindex. `netz status` zeigt Quelle, Revision,
+Beobachtungszeit, Dokumentzahl, Suchumfang und SHA-256. `liveComparison` bleibt
+`NOT_PERFORMED`: Der Statusbefehl ruft die Website nicht ab. Für eine aktuelle
+öffentliche HTTPS-Abfrage dient der separate NOVA-Befehl `network-search`.
+Auch ein im gespeicherten Index als `CURRENT` geführter Treffer erhält im
+LEVIATHAN-NETZ-Ergebnis `status: UNKNOWN_CURRENT_STATE` und
+`usable_as_current: false`; `status_at_snapshot` und `status_as_of` bewahren
+die damalige Einordnung und ihren Zeitpunkt. Die historische Auswahl wird
+weiterhin anhand des damaligen Indexzustands gefiltert.
+
+```bash
+python nova/nova.py --workspace ./research netz status
+python nova/nova.py --workspace ./research netz search Fadennetz --source public --limit 3
+```
 
 In einem bereits initialisierten NOVA-Workspace verbindet dieser ausdrücklich
 gewählte Befehl die bestehende lokale Suche mit öffentlichen HALVETH-Beschreibungen:
