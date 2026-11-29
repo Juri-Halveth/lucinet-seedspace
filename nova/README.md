@@ -158,6 +158,11 @@ gespeicherten** Suchindex. `netz status` zeigt Quelle, Revision,
 Beobachtungszeit, Dokumentzahl, Suchumfang und SHA-256. `liveComparison` bleibt
 `NOT_PERFORMED`: Der Statusbefehl ruft die Website nicht ab. Für eine aktuelle
 öffentliche HTTPS-Abfrage dient der separate NOVA-Befehl `network-search`.
+Auch ein im gespeicherten Index als `CURRENT` geführter Treffer erhält im
+LEVIATHAN-NETZ-Ergebnis `status: UNKNOWN_CURRENT_STATE` und
+`usable_as_current: false`; `status_at_snapshot` und `status_as_of` bewahren
+die damalige Einordnung und ihren Zeitpunkt. Die historische Auswahl wird
+weiterhin anhand des damaligen Indexzustands gefiltert.
 
 ```bash
 python nova/nova.py --workspace ./research netz status

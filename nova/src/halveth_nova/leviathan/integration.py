@@ -44,9 +44,14 @@ def _public_group(path, query, historical, limit):
     with Path(path).open("rb") as file:
         raw = file.read(MAX_INDEX_BYTES + 1)
     results, coverage = search_public_snapshot(raw, query, historical, limit)
+    # A saved index describes editorial state at its observation time. It
+    # cannot certify that a public entry is still current at query time.
     hits = [{**hit, "engineId": hit["id"], "id": hit["source_id"],
-             "identityDomain": "public_network"} for hit in results]
-    return {**coverage, "searchSemantics": "NOVA_PUBLIC_QUERY_SHARED_WITH_NETWORK_SEARCH",
+             "identityDomain": "public_network", "status_at_snapshot": hit["status"],
+             "status_as_of": coverage["observedAt"], "status": "UNKNOWN_CURRENT_STATE",
+             "usable_as_current": False} for hit in results]
+    return {**coverage, "searchSemantics": "NOVA_PUBLIC_QUERY_AND_RANKING_OVER_SAVED_INDEX",
+            "statusSemantics": "FILTER_AND_STATUS_AT_INDEX_OBSERVATION; CURRENT_STATE_UNKNOWN",
             "historicalEntriesIncluded": historical, "hits": hits, "relations": [],
             "relationCoverage": "SEARCH_SNAPSHOT_HAS_NO_EDGE_DATA"}
 

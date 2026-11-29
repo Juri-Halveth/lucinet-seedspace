@@ -89,6 +89,27 @@ class IntegrationTests(unittest.TestCase):
                 self.assertIsNone(res["context"]["publicSnapshotHash"])
         self.assertEqual(before, files())
 
+    def test_saved_current_entry_retains_as_of_status_without_claiming_current_use(self):
+        original = self.index.read_bytes()
+        with patch("socket.socket.connect", side_effect=AssertionError("live lookup")):
+            current = self.search(source="public")
+            history = self.search(source="public", include_historical=True)
+        group = current["groups"]["public"]
+        self.assertEqual(group["matched"], 1)
+        self.assertEqual(group["statusSemantics"],
+                         "FILTER_AND_STATUS_AT_INDEX_OBSERVATION; CURRENT_STATE_UNKNOWN")
+        hit = group["hits"][0]
+        self.assertEqual(hit["status_at_snapshot"], "active")
+        self.assertEqual(hit["status_as_of"], "2026-11-17T21:00:00Z")
+        self.assertEqual(hit["observedAt"], "2026-11-17T20:00:00Z")
+        self.assertEqual(hit["status"], "UNKNOWN_CURRENT_STATE")
+        self.assertFalse(hit["usable_as_current"])
+        self.assertFalse(group["historicalEntriesIncluded"])
+        old = next(h for h in history["groups"]["public"]["hits"] if h["id"] == "fixture:old")
+        self.assertEqual((old["status_at_snapshot"], old["status"], old["usable_as_current"]),
+                         ("historical", "UNKNOWN_CURRENT_STATE", False))
+        self.assertEqual(self.index.read_bytes(), original)
+
     def test_partial_result_and_invalid_cli(self):
         for raw in (b"{}", b"x" * (MAX_INDEX_BYTES + 1)):
             self.index.write_bytes(raw)

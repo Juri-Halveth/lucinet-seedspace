@@ -165,7 +165,9 @@ async function show(hit, loaded, focus=true) {
   if(publicHit){
     const box=$('detail');
     box.replaceChildren(el('p',hit.excerpt),fieldList([['Quelle',hit.id],['Quellstand',hit.revision ?? 'unbekannt'],
-      ['Beobachtet',hit.observedAt],['Status',hit.status],['Indexdokument · SHA-256',hit.digest]]));
+      ['Quelle beobachtet',hit.observedAt],['Index beobachtet',hit.status_as_of],
+      ['Status im Index',hit.status_at_snapshot],['Status heute','unbekannt · kein Live-Abgleich'],
+      ['Indexdokument · SHA-256',hit.digest]]));
     const links=[['Eintrag öffnen ↗',hit.url]];
     if(hit.source.url!==hit.url)links.push(['Quellbeleg öffnen ↗',hit.source.url]);
     for(const [label,href] of links){
