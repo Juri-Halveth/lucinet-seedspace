@@ -17,8 +17,13 @@ from .adapters import ADAPTER_BUNDLE_VERSION, MAX_BYTES, capabilities, extract
 from .graph import addressed_relations, structural_match, unknown_key, validate_graph
 
 CONTRACT = "nova.workbench-result.v1"
-SKIP_PARTS = {".git", ".nova", ".venv", "node_modules", "__pycache__", "target"}
+ROOM_STATE_DIR = ".leviathan"
+SKIP_PARTS = {".git", ".nova", ROOM_STATE_DIR, ".venv", "node_modules", "__pycache__", "target"}
 SECRET = re.compile(r"(^|[_.-])(env|secrets?|credentials?|cookies?|tokens?|private[-_]key)([_.-]|$)", re.I)
+
+
+def _in_room_state(path: Path) -> bool:
+    return any(os.path.normcase(part) == ROOM_STATE_DIR for part in path.parts)
 
 
 class Workbench:
@@ -91,17 +96,25 @@ class Workbench:
             raise ValueError("INVALID_INDEX_LIMIT")
         admitted, held, visited = [], [], 0
         for path in paths:
-            root = Path(path).resolve()
+            requested = Path(path).absolute()
+            root = requested.resolve()
             if not root.exists():
                 raise FileNotFoundError(root)
+            if _in_room_state(requested) or _in_room_state(root):
+                held.append({"locator": self.store._locator_for(requested, requested),
+                             "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"})
+                continue
             def walk_files():
                 for directory, dirs, names in os.walk(root, followlinks=False):
+                    allowed_dirs = []
                     for name in sorted(dirs):
                         folder = Path(directory) / name
-                        if name in SKIP_PARTS or folder.is_symlink():
+                        if os.path.normcase(name) in SKIP_PARTS or folder.is_symlink():
                             held.append({"locator": self.store._locator_for(folder, root),
                                          "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"})
-                    dirs[:] = sorted(d for d in dirs if d not in SKIP_PARTS and not (Path(directory) / d).is_symlink())
+                        else:
+                            allowed_dirs.append(name)
+                    dirs[:] = allowed_dirs
                     for name in sorted(names):
                         yield Path(directory) / name
             files = walk_files() if root.is_dir() else [root]
@@ -111,9 +124,10 @@ class Workbench:
                 rel_parts = file.relative_to(root).parts if root.is_dir() else (file.name,)
                 locator = self.store._locator_for(file, root)
                 reason = None
-                if file.is_symlink() or not file.resolve().is_relative_to(root if root.is_dir() else root.parent):
+                resolved_file = file.resolve()
+                if file.is_symlink() or not resolved_file.is_relative_to(root if root.is_dir() else root.parent):
                     reason = "SYMLINK_OR_OUTSIDE_ROOT"
-                elif SKIP_PARTS.intersection(rel_parts) or SECRET.search(file.name):
+                elif _in_room_state(resolved_file) or SKIP_PARTS.intersection(rel_parts) or SECRET.search(file.name):
                     reason = "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"
                 elif visited >= limit:
                     reason = "FILE_BUDGET"
