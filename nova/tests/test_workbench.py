@@ -169,10 +169,12 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(recursive["files_read"], 1)
         self.assertEqual(len(recursive["admitted"]), 1)
 
-        for entry in (state, nested, fixture):
-            with self.subTest(entry=entry.name):
+        alternate_path = project / ".." / project.name / ".leviathan" / "records" / "sample.txt"
+        for entry in (state, nested, fixture, alternate_path):
+            with self.subTest(entry=entry):
                 explicit = self.w.index([entry])
-                self.assertEqual(explicit["held"], [{"locator": entry.relative_to(self.root).as_posix(),
+                relative_path = entry.resolve().relative_to(self.root.resolve()).as_posix()
+                self.assertEqual(explicit["held"], [{"locator": relative_path,
                                                      "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"}])
                 self.assertEqual(explicit["files_read"], 0)
                 self.assertEqual(explicit["admitted"], [])

@@ -101,7 +101,7 @@ class Workbench:
             if not root.exists():
                 raise FileNotFoundError(root)
             if _in_room_state(requested) or _in_room_state(root):
-                held.append({"locator": self.store._locator_for(requested, requested),
+                held.append({"locator": self.store._locator_for(root, root),
                              "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"})
                 continue
             def walk_files():
