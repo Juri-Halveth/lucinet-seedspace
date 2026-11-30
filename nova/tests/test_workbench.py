@@ -152,6 +152,34 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(report["files_read"], 1)
         self.assertTrue(any(r["reason"] == "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME" for r in report["held"]))
 
+    def test_index_excludes_room_state_from_recursive_and_explicit_inputs(self):
+        project = self.root / "project"
+        state = project / ".leviathan"
+        nested = state / "records"
+        nested.mkdir(parents=True)
+        fixture = nested / "sample.txt"
+        fixture.write_text("synthetic room record", encoding="utf-8")
+        notes = project / ".leviathan-notes"
+        notes.mkdir()
+        (notes / "sample.txt").write_text("ordinary notes", encoding="utf-8")
+
+        recursive = self.w.index([project])
+        self.assertEqual(recursive["held"], [{"locator": "project/.leviathan",
+                                              "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"}])
+        self.assertEqual(recursive["files_read"], 1)
+        self.assertEqual(len(recursive["admitted"]), 1)
+
+        alternate_path = project / ".." / project.name / ".leviathan" / "records" / "sample.txt"
+        for entry in (state, nested, fixture, alternate_path):
+            with self.subTest(entry=entry):
+                explicit = self.w.index([entry])
+                relative_path = entry.resolve().relative_to(self.root.resolve()).as_posix()
+                self.assertEqual(explicit["held"], [{"locator": relative_path,
+                                                     "reason": "EXCLUDED_LOCAL_STATE_OR_SECRET_NAME"}])
+                self.assertEqual(explicit["files_read"], 0)
+                self.assertEqual(explicit["admitted"], [])
+        self.assertEqual([s["locator"] for s in self.w.store.sources()], ["project/.leviathan-notes/sample.txt"])
+
     def test_empty_workspace_coverage_is_explicit(self):
         report = self.w.run("unseen", mode="DEEP")["result"]
         self.assertEqual(report["coverage"]["indexed_sources"], 0)

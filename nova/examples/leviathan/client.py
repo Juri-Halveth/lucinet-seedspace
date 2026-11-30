@@ -19,8 +19,8 @@ def main():
         from halveth_nova.leviathan.commands import run
         result = integration.run_cli(args) if args.action == "netz" else run(args)
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
-        if args.action == "netz" and result["state"] == "PARTIAL":
-            return 3
+        if args.action == "netz":
+            return 0 if result["state"] == "OK" else 3
         return 0
     except ModuleNotFoundError as exc:
         if exc.name == "cryptography":

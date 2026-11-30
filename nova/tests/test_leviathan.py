@@ -58,6 +58,21 @@ class ExchangeTests(unittest.TestCase):
         self.assertEqual(self.b.receive(d2)["state"], "already-present")
         self.assertEqual(packet.decode(self.b.repack(hashlib.sha256(raw).hexdigest())).raw, raw)
 
+    def test_stored_member_sizes_must_agree_before_reading(self):
+        stored = packet.encode(self.p.raw, self.p.signature, self.p.payloads, zipfile.ZIP_STORED)
+        with zipfile.ZipFile(io.BytesIO(stored)) as archive:
+            infos = archive.infolist()
+        member = infos[0]
+        for difference in (-1, 1):
+            with self.subTest(difference=difference):
+                member.compress_size = member.file_size + difference
+                with (
+                    patch.object(zipfile.ZipFile, "infolist", return_value=infos),
+                    patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("unexpected read")),
+                ):
+                    with self.assertRaisesRegex(ValueError, "inconsistent stored member sizes"):
+                        packet.decode(stored)
+
     def test_inspection_and_key_status_are_separate(self):
         r = self.b.receive(self.data, inspect=True)
         self.assertEqual((r["state"], r["signature"], r["key"]), ("inspected","valid","unassigned"))

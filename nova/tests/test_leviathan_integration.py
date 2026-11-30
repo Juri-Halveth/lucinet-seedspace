@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -150,3 +152,11 @@ class IntegrationTests(unittest.TestCase):
         status = json.loads(output.getvalue())
         self.assertEqual((status["state"], status["error"]), ("ERROR", "PUBLIC_INDEX_SCHEMA_INVALID"))
         self.assertNotIn(str(self.index), output.getvalue())
+
+    def test_portable_client_returns_nonzero_for_invalid_snapshot_status(self):
+        self.index.write_bytes(b"{}")
+        client = Path(__file__).resolve().parents[1] / "examples/leviathan/client.py"
+        done = subprocess.run([sys.executable, "-B", str(client), "--workspace", str(self.root),
+                               "netz", "status"], cwd=self.root, capture_output=True, timeout=30)
+        self.assertEqual(json.loads(done.stdout)["state"], "ERROR")
+        self.assertEqual(done.returncode, 3, done.stderr)

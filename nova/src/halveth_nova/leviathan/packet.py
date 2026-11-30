@@ -154,6 +154,8 @@ def check_zip_layout(data, infos, central_offset, central_size):
     cursor = 0
     compressed_ranges = {}
     for position, info in enumerate(ordered):
+        if info.compress_type == zipfile.ZIP_STORED:
+            require(info.compress_size == info.file_size, "inconsistent stored member sizes")
         require(info.header_offset == cursor and cursor + 30 <= central_offset,
                 "unlisted ZIP local bytes")
         (magic, _version, flags, method, _time, _date, crc, compressed, unpacked,
