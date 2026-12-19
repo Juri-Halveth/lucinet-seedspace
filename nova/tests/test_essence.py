@@ -90,7 +90,7 @@ class EssenceTests(unittest.TestCase):
             cached.write_text(json.dumps(before), encoding="utf-8")
             work.compile_sources()
             after = work.analyses()[0]
-            self.assertEqual(after["adapter_bundle_version"], "2.1.2")
+            self.assertEqual(after["adapter_bundle_version"], "2.1.3")
             self.assertEqual(after["analysis"]["adapter"], "declared-essence-request")
             result = work.run("NOVA", mode="DEEP", essence_source=source["source_id"])["result"]
             self.assertEqual(len(result["essence_farms"][0]["branches"]), 3)
