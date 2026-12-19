@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+from pathlib import PurePosixPath
 import re
 import subprocess
 from typing import Any
@@ -13,6 +14,11 @@ from ..store import NovaStore, utc_now
 
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,100}\Z")
 SNAPSHOT_KIND = "NOVA_GITHUB_REFERENCE_SNAPSHOT_V1"
+SOURCE_SUFFIXES = frozenset({
+    ".md", ".py", ".mjs", ".js", ".ts", ".json", ".toml",
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx",
+    ".rs", ".go",
+})
 
 
 def _selection_state(store: NovaStore, scope: str) -> list[tuple[str, str]]:
@@ -90,10 +96,11 @@ def inventory(store: NovaStore, owner: str, *, repo: str | None = None, ref: str
         rows = api(root + endpoint)
         stage(name + ".json", rows, coverage="FIRST_PAGE_ONLY")
     eligible = [r for r in tree.get("tree", []) if r.get("type") == "blob" and r.get("size", 0) <= 100000
-                and re.search(r"\.(md|py|mjs|js|ts|json|toml)$", r["path"], re.I)
+                and PurePosixPath(r["path"]).suffix.lower() in SOURCE_SUFFIXES
                 and not any(x in r["path"].lower() for x in (".env", "secret", "credential", "token", "package-lock"))]
     eligible.sort(key=lambda r: (0 if r["path"].lower().endswith("readme.md") else 1, r["path"]))
-    for row in eligible[:max_files]:
+    selected = eligible[:max_files]
+    for row in selected:
         blob = api(root + "/git/blobs/" + row["sha"])
         data = base64.b64decode(blob["content"], validate=False)
         if len(data) > 100000:
@@ -102,7 +109,9 @@ def inventory(store: NovaStore, owner: str, *, repo: str | None = None, ref: str
         if hashlib.sha1(object_header + data, usedforsecurity=False).hexdigest() != row["sha"]:
             raise ValueError("GITHUB_BLOB_ID_MISMATCH")
         staged.append(("files/" + row["path"], data, ["github", "source"],
-                       {"git_blob": row["sha"], "source_path": row["path"], "data_class": "INTERNAL_PSEUDONYMIZED"}))
+                       {"git_blob": row["sha"], "source_path": row["path"],
+                        "source_suffix_hint": PurePosixPath(row["path"]).suffix.lower(),
+                        "capture_level": "ORIGINAL_BYTES_ONLY", "data_class": "INTERNAL_PSEUDONYMIZED"}))
     # All bounded GETs must complete before the prior reference selection changes.
     # The lock excludes another successful capture of this reference while committing.
     with store.write_lock():
@@ -135,8 +144,17 @@ def inventory(store: NovaStore, owner: str, *, repo: str | None = None, ref: str
                 # Old captures did not record a requested ref. Preserve them without
                 # guessing which branch they described or labeling them current.
                 store._set_status_unlocked(sid, "historical", note="Legacy GitHub capture: reference unknown; exact bytes retained")
-    return {"captured": captured, "commit": sha, "eligible_files": len(eligible), "files_read": min(len(eligible), max_files),
+    def suffix_counts(rows: list[dict]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for row in rows:
+            suffix = PurePosixPath(row["path"]).suffix.lower()
+            counts[suffix] = counts.get(suffix, 0) + 1
+        return dict(sorted(counts.items()))
+
+    return {"captured": captured, "commit": sha, "eligible_files": len(eligible), "files_read": len(selected),
             "coverage": "BOUNDED_TREE_AND_FIRST_PAGE_HISTORY", "tree_truncated": tree.get("truncated", False),
             "omitted_file_count": max(0, len(eligible) - max_files), "network_action": "GITHUB_GET_ONLY",
+            "source_coverage": {"eligible_suffixes": suffix_counts(eligible), "captured_suffixes": suffix_counts(selected),
+                                "blob_byte_limit": 100000, "semantic_analysis": "NOT_PERFORMED_BY_GITHUB_CAPTURE"},
             "reference": resolved_ref, "currentness_scope": scope,
             "selection": "HISTORICAL_PINNED_COMMIT" if pinned else "LATEST_SUCCESSFUL_BOUNDED_CAPTURE"}

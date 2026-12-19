@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from halveth_nova.engine import NovaEngine
+from halveth_nova.workbench.adapters import extract
 from halveth_nova.workbench import github_adapter
 
 
@@ -175,6 +176,46 @@ class GitHubContinuityTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'GITHUB_REFERENCE_CHANGED_RETRY'):
             self.capture(A,OLD,on_blob=advance)
         self.assertEqual(self.statuses(),{('main',A):'superseded',('main',B):'active'})
+
+    def test_native_source_bytes_are_selected_and_text_is_not_claimed_as_parsed(self):
+        bodies = {'README.md': b'# source fixture\n', 'main.c': b'int main(void) { return 0; }\n',
+                  'core.cpp': b'int value() { return 1; }\n', 'lib.rs': b'pub fn value() -> i32 { 1 }\n',
+                  'server.go': b'package main\n', 'include.h': b'int value(void);\n'}
+        entries = [{'type': 'blob', 'path': name, 'size': len(body), 'sha': blob(body)}
+                   for name, body in bodies.items()]
+        entries.append({'type': 'blob', 'path': 'large.rs', 'size': 100001, 'sha': A})
+        def api(path, **kwargs):
+            root = 'repos/Synthetic/Example'
+            if path == root:
+                return {'default_branch': 'main'}
+            if path == root + '/commits/main':
+                return {'sha': A, 'parents': [], 'commit': {'message': 'source fixture'}}
+            if path == root + '/git/trees/' + A + '?recursive=1':
+                return {'sha': A, 'truncated': False, 'tree': entries}
+            for body in bodies.values():
+                if path == root + '/git/blobs/' + blob(body):
+                    return {'content': base64.b64encode(body).decode(), 'encoding': 'base64'}
+            if path.startswith(root + '/') and any(x in path for x in ('/branches?', '/pulls?', '/issues?', '/commits?')):
+                return []
+            raise AssertionError(path)
+        with patch.object(github_adapter, 'api', api):
+            result = github_adapter.inventory(self.engine.store, 'Synthetic', repo='Example', max_files=6)
+        self.assertEqual(result['files_read'], 6)
+        self.assertEqual(result['omitted_file_count'], 0)
+        self.assertEqual(result['source_coverage']['semantic_analysis'], 'NOT_PERFORMED_BY_GITHUB_CAPTURE')
+        self.assertEqual(result['source_coverage']['eligible_suffixes'],
+                         {'.c': 1, '.cpp': 1, '.go': 1, '.h': 1, '.md': 1, '.rs': 1})
+        rows = [row for row in self.engine.store.sources() if '/files/' in row['locator']]
+        self.assertEqual({row['metadata']['source_suffix_hint'] for row in rows},
+                         {'.c', '.cpp', '.go', '.h', '.md', '.rs'})
+        self.assertTrue(all(row['metadata']['capture_level'] == 'ORIGINAL_BYTES_ONLY' for row in rows))
+        self.assertEqual({(self.engine.store.objects/row['digest']).read_bytes() for row in rows}, set(bodies.values()))
+        for name in ('main.c', 'core.cpp', 'lib.rs', 'server.go', 'include.h'):
+            analysis = extract(name, bodies[name])
+            self.assertEqual(analysis['coverage']['semantic_parse'], 'NOT_PERFORMED')
+            self.assertIn('SOURCE_TEXT_ONLY_NO_LANGUAGE_PARSER', analysis['gaps'])
+            self.assertEqual(analysis['graphs'], [])
+        self.assertTrue(self.engine.store.verify()['ok'])
 
 
 if __name__ == '__main__':

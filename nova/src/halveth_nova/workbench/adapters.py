@@ -16,7 +16,12 @@ from .graph import CONTRACT, validate_graph
 
 MAX_BYTES = 8_000_000
 MAX_TEXT = 250_000
-ADAPTER_BUNDLE_VERSION = "2.1.2"
+ADAPTER_BUNDLE_VERSION = "2.1.3"
+SOURCE_TEXT_LANGUAGES = {
+    ".c": "C", ".h": "C_OR_CPP", ".cc": "CPP", ".cpp": "CPP", ".cxx": "CPP",
+    ".hh": "CPP", ".hpp": "CPP", ".hxx": "CPP", ".rs": "RUST", ".go": "GO",
+    ".js": "JAVASCRIPT", ".mjs": "JAVASCRIPT", ".ts": "TYPESCRIPT",
+}
 
 
 def capabilities() -> dict:
@@ -69,6 +74,8 @@ def extract(locator: str, data: bytes) -> dict:
         result["text"] = "\n".join(f"[page {i + 1}]\n{p.extract_text() or ''}" for i, p in enumerate(pages))
         result["coverage"].update(pages_read=len(pages), total_pages=len(reader.pages))
         result["gaps"] = ["scanned pixels and layout not interpreted"]
+        if len(pages) < len(reader.pages):
+            result["gaps"].append("PDF_PAGE_PREFIX_ONLY")
     elif suffix in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}:
         result["adapter"] = "image-pixels"
         try:
@@ -116,6 +123,10 @@ def extract(locator: str, data: bytes) -> dict:
             return result
         result["adapter"] = "utf8-text"
         result["text"] = text
+        if suffix in SOURCE_TEXT_LANGUAGES:
+            result["facts"]["source_language_hint"] = SOURCE_TEXT_LANGUAGES[suffix]
+            result["coverage"]["semantic_parse"] = "NOT_PERFORMED"
+            result["gaps"].append("SOURCE_TEXT_ONLY_NO_LANGUAGE_PARSER")
         if suffix == ".json":
             value = strict_loads(text)
             if isinstance(value, dict) and value.get("contract") == CONTRACT:
