@@ -1,8 +1,8 @@
-# NOVA · frühere Arbeit wiederfinden und nachvollziehbar fortsetzen
+# NOVA · Lokale Suche in Notizen und Code
 
-NOVA ist ein lokales Python-Werkzeug für Menschen, die mit vielen Notizen,
-Quelltexten und Forschungsständen arbeiten: Es findet Quellen wieder, erhält
-Korrekturen und schreibt auf, worauf ein Ergebnis beruht und was als Nächstes ansteht.
+Mit NOVA findest du frühere Notizen und Code auf deinem Rechner wieder.
+Das Python-Werkzeug protokolliert Quellen, Korrekturen und nächste Schritte.
+In diesem Repository liegt auch die eigenständige Browserdemo Seedspace.
 
 **Direkt ausprobieren:** [Lokale NOVA-Demo in einer Minute starten](#in-einer-minute-anfangen).
 Der Einstieg erzeugt einen eigenen Beispiel-Workspace; die Python-CLI läuft lokal.
@@ -89,7 +89,6 @@ NOVA ist **source-available unter HALVETH PIRL 2.0** mit den ausdrücklich
 aufgeführten MIT-Ausnahmen: [Lizenzkarte](nova/LICENSES.md).
 Die Herkunfts- und Lizenzstände des übrigen Repositorys bleiben erhalten.
 
-Zusammenarbeit: **[juri@halveth.de](mailto:juri@halveth.de)** ·
-Sicherheitsmeldungen: **[security@halveth.de](mailto:security@halveth.de)**
+[info@halveth.de](mailto:info@halveth.de) · Für vertrauliche Meldungen bitte zuerst einen privaten Austausch vereinbaren.
 
 Projektleitung und Auswahl: Juri / HALVETH · Entwicklung mit KI-Unterstützung.
