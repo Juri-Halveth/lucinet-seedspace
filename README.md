@@ -1,15 +1,17 @@
-# NOVA · Lokale Suche in Notizen und Code
+# LUCINET · Lokale Suche in Notizen und Code
 
-Mit NOVA findest du frühere Notizen und Code auf deinem Rechner wieder.
+[HALVETH und LUCINETA · Quellensuche und Wiederaufnahme](https://github.com/Juri-Halveth/halveth-forschungslabor/blob/main/SYSTEME.md)
+
+Mit LUCINET findest du frühere Notizen und Code auf deinem Rechner wieder.
 Das Python-Werkzeug protokolliert Quellen, Korrekturen und nächste Schritte.
 In diesem Repository liegt auch die eigenständige Browserdemo Seedspace.
 
-**Direkt ausprobieren:** [Lokale NOVA-Demo in einer Minute starten](#in-einer-minute-anfangen).
+**Direkt ausprobieren:** [Lokale LUCINET-Demo in einer Minute starten](#in-einer-minute-anfangen).
 Der Einstieg erzeugt einen eigenen Beispiel-Workspace; die Python-CLI läuft lokal.
 
 [CLI-Anleitung](nova/README.md) · [Seedspace-Browserraum (eigenständige Demo)](https://juri-halveth.github.io/lucinet-seedspace/) · [HALVETH Starship Lab (optional)](https://juri-halveth.github.io/universum/)
 
-![LUCINET und NOVA im HALVETH NETZ: verbundene Quellen mit erhaltener Geschichte](assets/netz-starship-hero.svg)
+![LUCINET im HALVETH NETZ: verbundene Quellen mit erhaltener Geschichte](assets/netz-starship-hero.svg)
 
 **Python 3.11+ · Windows / Linux / macOS · Quellen und Basisanalyse lokal ·
 keine zusätzlichen Python-Laufzeitpakete für den Kern**
@@ -30,7 +32,7 @@ Für einen weiteren unabhängigen Probelauf einen neuen Workspace-Namen wählen.
 
 ## Drei Aufgaben, ein nachvollziehbarer Weg
 
-| Aufgabe | Was NOVA macht | Ergebnis zum Prüfen |
+| Aufgabe | Was LUCINET macht | Ergebnis zum Prüfen |
 | --- | --- | --- |
 | „Hatten wir das schon untersucht?“ | Lokale Quellen indexieren und passende Stellen mit ihrem Status finden | Datei, Fundstelle, Revision und erhaltene Originalbytes |
 | „Die alte Erklärung wurde korrigiert.“ | Frühere und aktuelle Lesarten getrennt erhalten | Suchbare Historie statt versehentlich wiederbelebter Behauptung |
@@ -63,7 +65,7 @@ python -m unittest discover -s nova/tests -v
 ```
 
 [CI-Läufe](https://github.com/Juri-Halveth/lucinet-seedspace/actions/workflows/nova-core.yml)
-führen die NOVA-Tests auf Windows und Linux aus. Die Prüfumfänge stehen in den
+führen die LUCINET-Tests auf Windows und Linux aus. Die Prüfumfänge stehen in den
 einzelnen Läufen. Ein Integritätscheck prüft den gespeicherten Zustand;
 externe Quellenwahrheit und Nutzen im Alltag benötigen ihre eigene Prüfung.
 
@@ -72,20 +74,20 @@ externe Quellenwahrheit und Nutzen im Alltag benötigen ihre eigene Prüfung.
 Der ursprüngliche **Seedspace-Kugelraum** bleibt als getrennte Browserarbeit
 erreichbar: [Browserraum öffnen](https://juri-halveth.github.io/lucinet-seedspace/) ·
 [erhaltene Anleitung](SEEDSPACE.md).
-Die NOVA-CLI und der Kugelraum haben unterschiedliche Einstiege und Aufgaben.
+Die LUCINET-CLI und der Kugelraum haben unterschiedliche Einstiege und Aufgaben.
 
 ## Verwandte öffentliche Forschung
 
 Die [HALVETH-Wissensübersicht](https://juri-halveth.github.io/halveth-forschungslabor/wissen/)
 gehört zum getrennten [Forschungslabor-Repository](https://github.com/Juri-Halveth/halveth-forschungslabor).
 Dort werden dessen öffentliche Module mit Quellen, Tests und bekannten Grenzen
-verbunden. NOVA kann daraus eine begrenzte Auswahl öffentlicher Dateien lokal
+verbunden. LUCINET kann daraus eine begrenzte Auswahl öffentlicher Dateien lokal
 lesen; eine Prüfung privater Arbeitsstände oder aller HALVETH-Projekte folgt
 daraus nicht.
 
 ## Lizenz und Kontakt
 
-NOVA ist **source-available unter HALVETH PIRL 2.0** mit den ausdrücklich
+LUCINET ist **source-available unter HALVETH PIRL 2.0** mit den ausdrücklich
 aufgeführten MIT-Ausnahmen: [Lizenzkarte](nova/LICENSES.md).
 Die Herkunfts- und Lizenzstände des übrigen Repositorys bleiben erhalten.
 

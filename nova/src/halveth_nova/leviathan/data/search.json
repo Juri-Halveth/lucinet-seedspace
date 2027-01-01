@@ -305,7 +305,7 @@
         "PROJECT0 KEEPER",
         "project:halveth-project0-keeper"
       ],
-      "text": "PROJECT0 KEEPER Lokale Zustände und Entscheidungen nachvollziehen. PowerShell-Werkzeuge und Zustandsdateien halten Beobachtungen, Kontinuität und nächste Prüfungen für ASTER, RACHEL und SHELLA auseinander. Lokale Projekte steuern Coordinate local projects Управлять локальными проектами PowerShell-Werkzeuge und Zustandsdateien für experimentelle lokale Auftrags- und Projektsteuerung. PowerShell tools and state files for experimental local task and project coordination. Инструменты PowerShell и файлы состояния для экспериментального локального управления задачами и проектами. PowerShell-Skripte und Zustandsdateien ordnen Beobachtungen, Kontinuität und Entscheidungen für ASTER, RACHEL und SHELLA. Lokale Projektzustände und nächste Prüfungen bleiben lesbar und nachvollziehbar. Der Quellprototyp ist weder ein gehosteter Steuerdienst noch ein Handels- oder Ertragsdienst.",
+      "text": "PROJECT0 KEEPER Lokale Zustände und Entscheidungen nachvollziehen. PowerShell-Werkzeuge und Zustandsdateien halten Beobachtungen, Kontinuität und nächste Prüfungen für Bestandsaufnahme, Verlauf und Prüfung auseinander. Lokale Projekte steuern Coordinate local projects Управлять локальными проектами PowerShell-Werkzeuge und Zustandsdateien für experimentelle lokale Auftrags- und Projektsteuerung. PowerShell tools and state files for experimental local task and project coordination. Инструменты PowerShell и файлы состояния для экспериментального локального управления задачами и проектами. PowerShell-Skripte und Zustandsdateien ordnen Beobachtungen, Kontinuität und Entscheidungen für Bestandsaufnahme, Verlauf und Prüfung. Lokale Projektzustände und nächste Prüfungen bleiben lesbar und nachvollziehbar. Der Quellprototyp ist weder ein gehosteter Steuerdienst noch ein Handels- oder Ertragsdienst.",
       "historical": true,
       "editorialState": "ARCHIVE",
       "freshness": {
@@ -1297,12 +1297,12 @@
         "TRIAD",
         "Projektsteuerung",
         "PowerShell",
-        "ASTER",
-        "RACHEL",
-        "SHELLA",
+        "Bestandsaufnahme",
+        "Verlauf",
+        "Prüfung",
         "halveth-project0-keeper"
       ],
-      "text": "TRIAD · lokale Projektsteuerung. Experimentelle lokale Projektsteuerung mit PowerShell-Werkzeugen und Zustandsdateien. Quellprototyp; kein gehosteter Dienst. Stichworte: TRIAD, Projektsteuerung, PowerShell, ASTER, RACHEL, SHELLA.",
+      "text": "TRIAD · lokale Projektsteuerung. Experimentelle lokale Projektsteuerung mit PowerShell-Werkzeugen und Zustandsdateien. Quellprototyp; kein gehosteter Dienst. Stichworte: TRIAD, Projektsteuerung, PowerShell, Bestandsaufnahme, Verlauf, Prüfung.",
       "historical": false,
       "editorialState": "CURRENT",
       "freshness": {
