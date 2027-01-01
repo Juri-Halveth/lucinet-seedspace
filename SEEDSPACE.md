@@ -42,9 +42,9 @@ Der [lokale Slot-Simulator](notebook-lab.html) setzt die Platzregeln als eigene 
 `blueprints.js` registriert die fünf Renderer; Daten werden nicht als fremder Code ausgeführt. `room-state.js` speichert Bauplan-ID, relative Position, Sichtbarkeit und Variantenindex. Die visuelle Browserfassung ist noch keine dreidimensionale Spielwelt.
 
 
-## NOVA 2.1.0 · Research workbench
+## LUCINET 2.1.0 · Research workbench
 
-NOVA now has executable work controllers on top of the continuity core: source adapters, structure matching across names, countertests, portable analysis builds, optional local AI function generation and a value-flow inquiry. Start an offline demonstration in a fresh workspace:
+LUCINET now has executable work controllers on top of the continuity core: source adapters, structure matching across names, countertests, portable analysis builds, optional local AI function generation and a value-flow inquiry. Start an offline demonstration in a fresh workspace:
 
 ```bash
 python nova/nova.py --workspace ./nova-demo demo

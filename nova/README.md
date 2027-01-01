@@ -1,13 +1,13 @@
-# NOVA 2.1.2 · Research Workbench
+# LUCINET 2.1.2 · Research Workbench
 
-The local [LEVIATHAN Drop 1 exchange](contracts/leviathan-drop-v1.md) publishes selected NOVA sources, receives signed peer publications and searches both histories. Run `python nova.py --workspace ROOM leviathan --help` for the peer commands. Signing and verification use the optional `leviathan` dependency group.
+The local [LEVIATHAN Drop 1 exchange](contracts/leviathan-drop-v1.md) publishes selected LUCINET sources, receives signed peer publications and searches both histories. Run `python nova.py --workspace ROOM leviathan --help` for the peer commands. Signing and verification use the optional `leviathan` dependency group.
 
 Read a bounded source collection, recover earlier work, compare declared structures across names, run a countertest, and build a reusable program with a receipt. The continuity core remains available with its existing commands, including the published 1.2.1 integrity and locking fixes.
 
 The [2.0.3 maintenance notes](MAINTENANCE_2_0_3.md) describe the combined
 workbench repairs, legacy build verification and regression coverage.
 
-NOVA 2.1 adds source-bound association expansion and essence comparisons
+LUCINET 2.1 adds source-bound association expansion and essence comparisons
 while retaining those repairs. Version 2.1.2 recognizes explicitly validated
 essence inputs by their bound contract/tag rather than requiring a particular
 filename suffix, and invalidates pre-fix cached analyses so existing workspaces
@@ -39,7 +39,7 @@ python nova/nova.py --workspace ./research verify
 
 The 2.0.1 continuation patch admits declared value-inquiry questions into the
 work controller. Current-task relevance precedes recurrence when selecting a
-question; the selected question and next action enter the resume seed. NOVA
+question; the selected question and next action enter the resume seed. LUCINET
 2.0.2 additionally bounds index reads across size races, turns corrupt DOCX
 parsing into an explicit failed derivation, rejects oversized model query
 patterns before structural matching, binds the final BUILD manifest, and keeps
@@ -60,7 +60,7 @@ and the synthetic TRON-policy-shaped example.
 
 ## Preserved continuity core
 
-NOVA Core is a small, dependency-free Python runtime for **finding sources, preserving their exact bytes and status, writing research receipts, and resuming later without silently rewriting history**.
+LUCINET Core is a small, dependency-free Python runtime for **finding sources, preserving their exact bytes and status, writing research receipts, and resuming later without silently rewriting history**.
 
 It is intentionally narrower than an AI model. It does not decide truth, execute discovered code, crawl the internet, or merge unrelated sources. It gives an agent or human a durable provenance layer underneath those activities.
 
@@ -157,7 +157,7 @@ Der lokale LEVIATHAN-Einstieg `netz` liest standardmäßig einen **mitgelieferte
 gespeicherten** Suchindex. `netz status` zeigt Quelle, Revision,
 Beobachtungszeit, Dokumentzahl, Suchumfang und SHA-256. `liveComparison` bleibt
 `NOT_PERFORMED`: Der Statusbefehl ruft die Website nicht ab. Für eine aktuelle
-öffentliche HTTPS-Abfrage dient der separate NOVA-Befehl `network-search`.
+öffentliche HTTPS-Abfrage dient der separate LUCINET-Befehl `network-search`.
 Auch ein im gespeicherten Index als `CURRENT` geführter Treffer erhält im
 LEVIATHAN-NETZ-Ergebnis `status: UNKNOWN_CURRENT_STATE` und
 `usable_as_current: false`; `status_at_snapshot` und `status_as_of` bewahren
@@ -169,7 +169,7 @@ python nova/nova.py --workspace ./research netz status
 python nova/nova.py --workspace ./research netz search Fadennetz --source public --limit 3
 ```
 
-In einem bereits initialisierten NOVA-Workspace verbindet dieser ausdrücklich
+In einem bereits initialisierten LUCINET-Workspace verbindet dieser ausdrücklich
 gewählte Befehl die bestehende lokale Suche mit öffentlichen HALVETH-Beschreibungen:
 
 ```bash
@@ -230,7 +230,7 @@ Trefferreihenfolge, ID, Prüfsumme, Status und allen Scope-Fehlern. Mit der ID u
 dem Digest eines Treffers lässt sich anschließend genau dieser Eintrag lesen:
 
 ```bash
-python nova/nova.py --workspace ./research network-search "NOVA" --compact --limit 5
+python nova/nova.py --workspace ./research network-search "LUCINET" --compact --limit 5
 python nova/nova.py --workspace ./research network-read '<id-aus-dem-treffer>' --expect-digest '<digest-aus-dem-treffer>' --max-chars 6000
 python nova/nova.py source-tools
 ```
@@ -249,7 +249,7 @@ beschreiben den vollständigen Anschluss.
 
 ## Workspace format
 
-NOVA creates a `.nova/` directory inside the chosen workspace:
+LUCINET creates a `.nova/` directory inside the chosen workspace:
 
 ```text
 .nova/
@@ -278,7 +278,7 @@ For the preserved `run` command, the mode labels the receipt. The new `work` com
 
 ## Status and contradiction handling
 
-NOVA separates **retrieval** from **current interpretation**.
+LUCINET separates **retrieval** from **current interpretation**.
 
 A historical, superseded or retracted source stays searchable because deleting it would destroy concept lineage. Only an `active` source has `usable_as_current: true`; the other statuses return `false` in both core search and the workbench. A historical inventory remains evidence for its dated snapshot, not the current total. Search returns:
 
@@ -317,14 +317,14 @@ not authentication of an external publisher.
 
 ## Concurrent local work and exports
 
-NOVA 1.2.1 uses operating-system locks on a stable `write.lock` file: byte-range
+LUCINET 1.2.1 uses operating-system locks on a stable `write.lock` file: byte-range
 locking on Windows and `flock` on Unix. A live writer keeps its lock regardless
 of elapsed time; process exit releases the kernel lock automatically. The file
 itself remains in place and must not be deleted while processes use the workspace.
 
 Finish existing 1.2.0 writers before upgrading a workspace to 1.2.1. Concurrent
 processes must all use the same locking protocol on the local filesystem; this
-is not a distributed lock or a guarantee against direct file edits outside NOVA.
+is not a distributed lock or a guarantee against direct file edits outside LUCINET.
 Source, event and receipt formats remain unchanged.
 
 Export holds this lock through verification and ZIP creation. Each archived
@@ -335,10 +335,10 @@ workspace data remain byte-identical.
 
 ## General-purpose integration
 
-NOVA Core is designed to sit underneath multiple HALVETH/LUCINET projects:
+LUCINET Core is designed to sit underneath multiple HALVETH/LUCINET projects:
 
 ```text
-NOVA Core
+LUCINET Core
   source continuity / receipts / resume
         ↓
 LAGEFADEN
@@ -348,11 +348,11 @@ C-DROHNE / GUARDIAN
   multi-observer cUxS demonstration
 ```
 
-Other projects can use only NOVA Core without importing LAGEFADEN or drone concepts.
+Other projects can use only LUCINET Core without importing LAGEFADEN or drone concepts.
 
 ## Deliberate non-features
 
-NOVA Core does **not**:
+LUCINET Core does **not**:
 
 - execute ingested Python, shell, JavaScript or binaries;
 - infer that two sources describe the same real-world event;
@@ -375,4 +375,4 @@ The regression suite covers source binding, Unicode search, binary metadata, ret
 
 ## License
 
-Files under `nova/` are mapped in `nova/LICENSES.md`. The HALVETH Public-Interest Research License 2.0 text is included for the new original NOVA Core material. Existing Seedspace files outside this path keep their pre-existing status and are not silently relicensed by this addition.
+Files under `nova/` are mapped in `nova/LICENSES.md`. The HALVETH Public-Interest Research License 2.0 text is included for the new original LUCINET Core material. Existing Seedspace files outside this path keep their pre-existing status and are not silently relicensed by this addition.
